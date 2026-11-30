@@ -67,3 +67,15 @@ ingress:
   #  - secretName: terranova-web-tls
   #    hosts:
   #      - terranova-web.local
+
+# Tenant context, logged by the app. Octopus fills these in per deployment.
+app:
+  tenant: ""
+  environment: ""
+  version: ""
+
+# Octopus feature flags (OpenFeature). The client identifier tells the Octopus
+# feature flag service which project, environment and tenant this deployment is,
+# so each tenant gets its own flag values. Leave empty to run with flag defaults.
+featureFlags:
+  clientIdentifier: ""

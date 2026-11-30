@@ -17,3 +17,11 @@ ingress:
       paths:
         - path: /
           pathType: Prefix
+
+app:
+  tenant: "#{Octopus.Deployment.Tenant.Name}"
+  environment: "#{Octopus.Environment.Name}"
+  version: "#{Octopus.Release.Number}"
+
+featureFlags:
+  clientIdentifier: "#{Octopus.FeatureFlags.ClientIdentifier}"
