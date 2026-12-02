@@ -3,10 +3,6 @@ kind: Application
 metadata:
   name: triton-key-development
   namespace: argocd
-  annotations:
-    argo.octopus.com/project: "triton-key"
-    argo.octopus.com/environment: "development"
-    argo.octopus.com/instance: "markharrison.octopus.app"  
 spec:
   project: default
   destination:
