@@ -6,7 +6,7 @@ metadata:
   annotations:
     argo.octopus.com/project: "backbone-io"
     argo.octopus.com/environment: "test"
-    argo.octopus.com/instance: "demo.octopus.app"
+    argo.octopus.com/instance: "markharrison.octopus.app"
 spec:
   project: default
   source:

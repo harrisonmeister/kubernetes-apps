@@ -7,7 +7,7 @@ metadata:
     argo.octopus.com/environment: "production"
     # When there is a single source, we use a single unscoped annotation to specify call paths
     argo.octopus.com/image-replace-paths: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
-    argo.octopus.com/instance: "demo.octopus.app"
+    argo.octopus.com/instance: "markharrison.octopus.app"
 spec:
   project: default
   source:

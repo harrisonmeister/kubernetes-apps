@@ -5,7 +5,7 @@ metadata:
   annotations:
     argo.octopus.com/project: "warp-hub"
     argo.octopus.com/environment: "production"
-    argo.octopus.com/instance: "demo.octopus.app"
+    argo.octopus.com/instance: "markharrison.octopus.app"
 spec:
   project: default
   source:

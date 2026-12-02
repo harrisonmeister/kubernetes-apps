@@ -9,7 +9,7 @@ metadata:
     argo.octopus.com/project.ref-source: "novasphere"
     argo.octopus.com/environment.ref-source: "production"
     argo.octopus.com/image-replace-paths.helm-source: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
-    argo.octopus.com/instance: "demo.octopus.app"
+    argo.octopus.com/instance: "markharrison.octopus.app"
 spec:
   project: default
   sources:
