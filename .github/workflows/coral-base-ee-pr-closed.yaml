@@ -5,12 +5,18 @@ on:
     types: [closed]
     paths:
       - 'apps/coral-base/**'
+  # Lets you rerun the clean-up for a PR by hand (a rerun of a failed job uses the old workflow)
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: "Pull request number whose ephemeral environment to deprovision"
+        required: true
 env:
   OCTOPUS_URL: ${{ vars.OCTOPUS_URL }}
   OCTOPUS_SPACE: ${{ vars.OCTOPUS_SPACE }}
   SERVICE_ACCOUNT_ID: ${{ vars.OCTOPUS_SERVICE_ACCOUNT_ID }}
   # Must match the Environment Name Template on the project's ephemeral environment channel
-  EPHEMERAL_ENVIRONMENT_NAME: pr-${{ github.event.pull_request.number }}
+  EPHEMERAL_ENVIRONMENT_NAME: pr-${{ github.event.pull_request.number || inputs.pr_number }}
 jobs:
   deprovision-ephemeral-environment:
     name: Deprovision Ephemeral Environment 🐙
@@ -31,25 +37,44 @@ jobs:
       run: |
         set -euo pipefail
         BASE="${OCTOPUS_URL%/}/api"
-        AUTH="Authorization: Bearer ${OCTOPUS_ACCESS_TOKEN}"
         enc() { jq -rn --arg v "$1" '$v|@uri'; }
 
-        SPACE_ID=$(curl -fsS -H "$AUTH" "$BASE/spaces?partialName=$(enc "$OCTOPUS_SPACE")&take=100" \
+        # GET a URL. Prints the HTTP status and Octopus's error body if it fails, instead of a bare curl error.
+        # With "soft", a failure returns 1 rather than failing the step.
+        get() {
+          local url="$1" mode="${2:-}" body code
+          body=$(mktemp)
+          code=$(curl -sS -o "$body" -w '%{http_code}' -H "Authorization: Bearer ${OCTOPUS_ACCESS_TOKEN}" "$url")
+          if [[ "$code" != 2* ]]; then
+            echo "GET $url returned HTTP $code:" >&2
+            jq -r '.ErrorMessage // .' "$body" >&2 2>/dev/null || cat "$body" >&2
+            rm -f "$body"
+            [ "$mode" = "soft" ] && return 1
+            exit 1
+          fi
+          cat "$body"; rm -f "$body"
+        }
+
+        SPACE_ID=$(get "$BASE/spaces?partialName=$(enc "$OCTOPUS_SPACE")&take=100" \
           | jq -r --arg n "$OCTOPUS_SPACE" '.Items[] | select(.Name == $n) | .Id')
         [ -n "$SPACE_ID" ] || { echo "::error::Space '$OCTOPUS_SPACE' not found"; exit 1; }
 
-        ENV_ID=$(curl -fsS -H "$AUTH" "$BASE/$SPACE_ID/environments/v2?partialName=$(enc "$EPHEMERAL_ENVIRONMENT_NAME")&take=100" \
+        ENV_ID=$(get "$BASE/$SPACE_ID/environments/v2?partialName=$(enc "$EPHEMERAL_ENVIRONMENT_NAME")&skip=0&take=100" \
           | jq -r --arg n "$EPHEMERAL_ENVIRONMENT_NAME" '.Items[] | select((.Name|ascii_downcase) == ($n|ascii_downcase)) | .Id')
         if [ -z "$ENV_ID" ]; then
           echo "Ephemeral environment '$EPHEMERAL_ENVIRONMENT_NAME' doesn't exist (already deprovisioned?). Nothing to do."
           echo "deprovision=false" >> "$GITHUB_OUTPUT"; exit 0
         fi
 
-        PROJECT_ID=$(curl -fsS -H "$AUTH" "$BASE/$SPACE_ID/projects?partialName=$(enc "$PROJECT_NAME")&take=100" \
+        PROJECT_ID=$(get "$BASE/$SPACE_ID/projects?partialName=$(enc "$PROJECT_NAME")&take=100" \
           | jq -r --arg n "$PROJECT_NAME" '.Items[] | select(.Name == $n) | .Id')
         [ -n "$PROJECT_ID" ] || { echo "::error::Project '$PROJECT_NAME' not found"; exit 1; }
 
-        STATUS=$(curl -fsS -H "$AUTH" "$BASE/$SPACE_ID/projects/$PROJECT_ID/environments/ephemeral/$ENV_ID/status" | jq -r '.Status')
+        if ! STATUS_JSON=$(get "$BASE/$SPACE_ID/projects/$PROJECT_ID/environments/ephemeral/$ENV_ID/status" soft); then
+          echo "::warning::Couldn't read the status of '$EPHEMERAL_ENVIRONMENT_NAME' for '$PROJECT_NAME' (see above). Assuming it's already deprovisioned and skipping."
+          echo "deprovision=false" >> "$GITHUB_OUTPUT"; exit 0
+        fi
+        STATUS=$(jq -r '.Status' <<< "$STATUS_JSON")
         echo "Ephemeral environment '$EPHEMERAL_ENVIRONMENT_NAME' ($ENV_ID) status for '$PROJECT_NAME': $STATUS"
         if [[ "$STATUS" =~ ^(NotConnected|Deprovision) ]]; then
           echo "It's not connected or is already deprovisioned/deprovisioning. Nothing to do."
