@@ -1,0 +1,151 @@
+name: SpringCRM—Build and Deploy
+
+on:
+  push:
+    branches: [ main ]
+    paths: 
+      - 'apps/spring-crm/**'
+
+  workflow_dispatch:
+  
+env:
+  OCTOPUS_URL: ${{ vars.OCTOPUS_URL }}
+  OCTOPUS_SPACE: ${{ vars.OCTOPUS_SPACE }}
+      
+jobs:
+  build:
+    name: Build and Package Spring CRM 📦
+    permissions:
+      id-token: write
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./apps/spring-crm
+    
+    outputs:
+      version: ${{ steps.version-generator.outputs.version }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # Set the build number
+      - name: Set Version number
+        id: version-generator
+        run: echo "version=$(date +'%Y.%m.%d').$GITHUB_RUN_NUMBER" >> $GITHUB_OUTPUT
+      
+      # Setup build to use Java
+      - name: Set up JDK11
+        uses: actions/setup-java@v4
+        with:
+          java-version: '11'
+          distribution: 'adopt'
+          
+      # Create artifacts folder
+      - name: Create artifacts folder
+        run: mkdir artifacts
+
+      # Build Spring CRM using maven
+      - name: Build Spring CRM
+        run: |
+          mvn clean package -Pwar -Dproject.versionNumber=${{ steps.version-generator.outputs.version }} -DdatabaseServerName=${{ vars.DATABASE_SERVER_NAME }} -DdatabaseName=${{ vars.DATABASE_NAME }} -DskipTests -DdatabaseUserName=${{ vars.DATABASE_USER_NAME }} -DdatabaseUserPassword=${{ vars.DATABASE_USER_PASSWORD }}
+          cp "target/springcrm.web.${{ steps.version-generator.outputs.version }}.war" "artifacts/springcrm.web.${{ steps.version-generator.outputs.version }}.war"
+ 
+      # Package Spring CRM DB scripts
+      - name: Package database scripts for Octopus 🐙
+        uses: OctopusDeploy/create-zip-package-action@v3
+        with:
+          package_id: 'springcrm.db'
+          version: ${{ steps.version-generator.outputs.version }}
+          output_folder: ./apps/spring-crm/artifacts
+          base_path: ./apps/spring-crm/flyway
+          files: |
+            **/*.*
+      # Login to Octopus 
+      - name: Login to Octopus Deploy 🐙
+        uses: OctopusDeploy/login@v2
+        with: 
+          server: ${{ env.OCTOPUS_URL }}
+          service_account_id: ${{ vars.OCTOPUS_SERVICE_ACCOUNT_ID }}
+      # Push packages to Octopus repository
+      - name: Push packages to Octopus 🐙
+        uses: OctopusDeploy/push-package-action@v3
+        with:  
+          packages: |
+            ./apps/spring-crm/artifacts/springcrm.web.${{ steps.version-generator.outputs.version }}.war
+            ./apps/spring-crm/artifacts/springcrm.db.${{ steps.version-generator.outputs.version }}.zip
+
+  push-build-info:
+    # Push Build information to Octopus
+    name: Push build information to Octopus 🐙
+    permissions:
+      id-token: write
+    needs: [build]
+    runs-on: ubuntu-latest
+
+    steps:
+      # Login to Octopus 
+      - name: Login to Octopus Deploy 🐙
+        uses: OctopusDeploy/login@v2
+        with: 
+          server: ${{ env.OCTOPUS_URL }}
+          service_account_id: ${{ vars.OCTOPUS_SERVICE_ACCOUNT_ID }}
+      # Push Build Info    
+      - name: Push build information to Octopus Deploy 🐙
+        uses: OctopusDeploy/push-build-information-action@v3
+        with:
+          version: ${{ needs.build.outputs.version }}
+          packages: |
+            springcrm.web
+            springcrm.db
+
+  create-octopus-release:
+    # Create Octopus release
+    name: Create Octopus Release 🐙
+    permissions:
+      id-token: write
+    needs: [build, push-build-info]
+    runs-on: ubuntu-latest
+      
+    steps:
+    # Login to Octopus 
+    - name: Login to Octopus Deploy 🐙
+      uses: OctopusDeploy/login@v2
+      with: 
+        server: ${{ env.OCTOPUS_URL }}
+        service_account_id: ${{ vars.OCTOPUS_SERVICE_ACCOUNT_ID }}
+    - name: Create Octopus Release 🐙
+      uses: OctopusDeploy/create-release-action@v3
+      id: "create-release"
+      with:
+        project: "Spring CRM"
+        # Spring CRM's OCL is in harrisonmeister/markharrison.octopus.app, on main
+        git_ref: "refs/heads/main"
+    outputs: 
+      release_number: ${{ steps.create-release.outputs.release_number }}
+
+  deploy-octopus-release:
+    # Deploy Octopus release
+    name: Deploy to Development 🐙
+    permissions:
+      id-token: write
+    needs: [build, push-build-info, create-octopus-release]
+    runs-on: ubuntu-latest
+      
+    steps:
+    # Login to Octopus 
+    - name: Login to Octopus Deploy 🐙
+      uses: OctopusDeploy/login@v2
+      with: 
+        server: ${{ env.OCTOPUS_URL }}
+        service_account_id: ${{ vars.OCTOPUS_SERVICE_ACCOUNT_ID }}
+    - name: Deploy to Development 🐙
+      uses: OctopusDeploy/deploy-release-tenanted-action@v3
+      id: "deploy-release"
+      with:
+        project: "Spring CRM"
+        release_number: ${{ needs.create-octopus-release.outputs.release_number }}
+        environment: |
+          Development
+        tenants:
+          -Internal-
+      
