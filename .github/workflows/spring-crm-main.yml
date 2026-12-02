@@ -47,7 +47,7 @@ jobs:
       # Build Spring CRM using maven
       - name: Build Spring CRM
         run: |
-          mvn clean package -Pwar -Dproject.versionNumber=${{ steps.version-generator.outputs.version }} -DdatabaseServerName=${{ vars.DATABASE_SERVER_NAME }} -DdatabaseName=${{ vars.DATABASE_NAME }} -DskipTests -DdatabaseUserName=${{ vars.DATABASE_USER_NAME }} -DdatabaseUserPassword=${{ vars.DATABASE_USER_PASSWORD }}
+          mvn clean package -Pwar -Dproject.versionNumber=${{ steps.version-generator.outputs.version }} -DdatabaseServerName=${{ vars.SPRINGCRM_DATABASE_SERVER_NAME }} -DdatabaseName=${{ vars.SPRINGCRM_DATABASE_NAME }} -DskipTests -DdatabaseUserName=${{ vars.SPRINGCRM_DATABASE_USER_NAME }} -DdatabaseUserPassword=${{ vars.SPRINGCRM_DATABASE_USER_PASSWORD }}
           cp "target/springcrm.web.${{ steps.version-generator.outputs.version }}.war" "artifacts/springcrm.web.${{ steps.version-generator.outputs.version }}.war"
  
       # Package Spring CRM DB scripts
