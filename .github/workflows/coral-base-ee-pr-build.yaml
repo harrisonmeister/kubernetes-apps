@@ -6,9 +6,9 @@ on:
       - 'apps/coral-base/**'
   workflow_dispatch:
 env:
-  OCTOPUS_URL: ${{ vars.DEMO_OCTOPUS_URL }}
-  OCTOPUS_SPACE: ${{ vars.DEMO_OCTOPUS_SPACE }}
-  SERVICE_ACCOUNT_ID: 4d50c8ac-1515-4351-96a7-4a82d55d55ff    
+  OCTOPUS_URL: ${{ vars.OCTOPUS_URL }}
+  OCTOPUS_SPACE: ${{ vars.OCTOPUS_SPACE }}
+  SERVICE_ACCOUNT_ID: ${{ vars.OCTOPUS_SERVICE_ACCOUNT_ID }}    
 jobs:
   determine-version:
     runs-on: ubuntu-latest
