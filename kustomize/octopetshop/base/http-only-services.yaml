@@ -1,0 +1,27 @@
+# The images set ASPNETCORE_URLS to HTTP and HTTPS, but ship no certificate,
+# so Kestrel crashes on start. The web front end calls these services over HTTP.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: octopetshop-productservice-deployment
+spec:
+  template:
+    spec:
+      containers:
+        - name: productservice
+          env:
+            - name: ASPNETCORE_URLS
+              value: http://+:5011
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: octopetshop-shoppingcartservice-deployment
+spec:
+  template:
+    spec:
+      containers:
+        - name: shoppingcart
+          env:
+            - name: ASPNETCORE_URLS
+              value: http://+:5012

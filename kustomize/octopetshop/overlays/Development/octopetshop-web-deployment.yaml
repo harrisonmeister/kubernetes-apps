@@ -1,0 +1,12 @@
+- op: replace
+  path: /spec/template/spec/containers/0/ports/0/containerPort
+  value: 5000
+- op: replace
+  path: /spec/template/spec/containers/0/ports/1/containerPort
+  value: 5001
+# Listen on HTTP only, on this environment's port (the image has no HTTPS certificate)
+- op: add
+  path: /spec/template/spec/containers/0/env/-
+  value:
+    name: ASPNETCORE_URLS
+    value: http://+:5000
