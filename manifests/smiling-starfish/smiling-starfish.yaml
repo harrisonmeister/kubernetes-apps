@@ -1,0 +1,40 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: smiling-starfish
+  labels:
+    app: smiling-starfish
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: smiling-starfish
+  template:
+    metadata:
+      labels:
+        app: smiling-starfish
+    spec:
+      containers:
+        - name: smiling-starfish
+          image: nginx:1.27
+          ports:
+            - containerPort: 80
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 100m
+              memory: 128Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: smiling-starfish
+spec:
+  selector:
+    app: smiling-starfish
+  ports:
+    - port: 80
+      targetPort: 80
+  type: ClusterIP
