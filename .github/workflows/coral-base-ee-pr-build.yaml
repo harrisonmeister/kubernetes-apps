@@ -39,6 +39,9 @@ jobs:
       id: "create-release"
       with:
         project: "Coral Base - EE"
+        # The project's OCL lives on main in markharrison.octopus.app, not in this repo,
+        # so don't use github.ref (a PR build's ref, refs/pull/N/merge, doesn't exist there)
+        git_ref: refs/heads/main
         release_number: ${{ needs.determine-version.outputs.version }}
         custom_fields: |
             PullRequestNumber: ${{ github.event.pull_request.number }}
