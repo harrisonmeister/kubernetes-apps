@@ -19,6 +19,8 @@ env:
   EPHEMERAL_ENVIRONMENT_NAME: pr-${{ github.event.pull_request.number || inputs.pr_number }}
 jobs:
   deprovision-ephemeral-environment:
+    # Only run in this repo, not in forks or on pull requests from forks
+    if: github.repository == 'harrisonmeister/kubernetes-apps' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
     name: Deprovision Ephemeral Environment 🐙
     permissions:
       id-token: write

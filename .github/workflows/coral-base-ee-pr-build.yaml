@@ -11,6 +11,10 @@ env:
   SERVICE_ACCOUNT_ID: ${{ vars.OCTOPUS_SERVICE_ACCOUNT_ID }}    
 jobs:
   determine-version:
+    # Only run in this repo, not in forks or on pull requests from forks
+    if: github.repository == 'harrisonmeister/kubernetes-apps' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.set-version.outputs.VERSION }}
@@ -23,6 +27,8 @@ jobs:
         shell: bash
 
   create-octopus-release:
+    # Only run in this repo, not in forks or on pull requests from forks
+    if: github.repository == 'harrisonmeister/kubernetes-apps' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
     name: Create Octopus Release 🐙
     permissions:
       id-token: write

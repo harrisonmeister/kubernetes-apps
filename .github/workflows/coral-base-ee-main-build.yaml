@@ -14,6 +14,10 @@ env:
   SERVICE_ACCOUNT_ID: ${{ vars.OCTOPUS_SERVICE_ACCOUNT_ID }}   
 jobs:
   determine-version:
+    # Only run in this repo, not in forks
+    if: github.repository == 'harrisonmeister/kubernetes-apps'
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.set-version.outputs.VERSION }}
@@ -26,6 +30,8 @@ jobs:
         shell: bash
 
   create-octopus-release:
+    # Only run in this repo, not in forks
+    if: github.repository == 'harrisonmeister/kubernetes-apps'
     name: Create Octopus Release 🐙
     permissions:
       id-token: write
@@ -49,6 +55,8 @@ jobs:
     outputs: 
       release_number: ${{ steps.create-release.outputs.release_number }}
   deploy-octopus-release:
+    # Only run in this repo, not in forks
+    if: github.repository == 'harrisonmeister/kubernetes-apps'
     name: Deploy to Development 🐙
     permissions:
       id-token: write

@@ -13,6 +13,8 @@ on:
 
 jobs:
   build-and-push:
+    # Only run in this repo, not in forks
+    if: github.repository == 'harrisonmeister/kubernetes-apps'
     runs-on: ubuntu-latest
     permissions:
       contents: read

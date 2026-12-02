@@ -14,6 +14,8 @@ env:
 
 jobs:
   build:
+    # Only run in this repo, not in forks
+    if: github.repository == 'harrisonmeister/kubernetes-apps'
     name: Package Kubernetes manifests 📦
     permissions:
       id-token: write
@@ -58,6 +60,8 @@ jobs:
             ./artifacts/goji-app.${{ steps.version-generator.outputs.version }}.zip
 
   push-build-info:
+    # Only run in this repo, not in forks
+    if: github.repository == 'harrisonmeister/kubernetes-apps'
     # Push Build information to Octopus
     name: Push build information to Octopus 🐙
     permissions:
@@ -81,6 +85,8 @@ jobs:
             goji-app
 
   create-octopus-release:
+    # Only run in this repo, not in forks
+    if: github.repository == 'harrisonmeister/kubernetes-apps'
     # Create Octopus release
     name: Create Octopus Release 🐙
     permissions:
@@ -107,6 +113,8 @@ jobs:
       release_number: ${{ steps.create-release.outputs.release_number }}
 
   deploy-octopus-release:
+    # Only run in this repo, not in forks
+    if: github.repository == 'harrisonmeister/kubernetes-apps'
     # Deploy Octopus release
     name: Deploy to Development 🐙
     permissions:

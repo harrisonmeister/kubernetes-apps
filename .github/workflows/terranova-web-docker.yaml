@@ -23,6 +23,8 @@ env:
     
 jobs:      
   build:
+    # Only run in this repo, not in forks
+    if: github.repository == 'harrisonmeister/kubernetes-apps'
     name: Build container image 🐳
     runs-on: ubuntu-latest
     permissions:
@@ -171,6 +173,8 @@ jobs:
           packages: |
             ${{ steps.package.outputs.package_file }}
   push-build-info:
+    # Only run in this repo, not in forks
+    if: github.repository == 'harrisonmeister/kubernetes-apps'
     name: Push build information to Octopus 🐙
     permissions:
       id-token: write
@@ -191,6 +195,8 @@ jobs:
             ${{ env.DOCKER_USER }}/${{ env.IMAGE_NAME }}
 
   create-octopus-release:
+    # Only run in this repo, not in forks
+    if: github.repository == 'harrisonmeister/kubernetes-apps'
     name: Create Octopus Release 🐙
     permissions:
       id-token: write
@@ -214,6 +220,8 @@ jobs:
       release_number: ${{ steps.create-release.outputs.release_number }}
 
   deploy-octopus-release:
+    # Only run in this repo, not in forks
+    if: github.repository == 'harrisonmeister/kubernetes-apps'
     name: Deploy internal tenant to Development  🐙
     permissions:
       id-token: write
