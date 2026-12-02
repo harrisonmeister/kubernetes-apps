@@ -19,16 +19,52 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - name: Login to Octopus Deploy 🐙
-      uses: OctopusDeploy/login@v1
+      uses: OctopusDeploy/login@v2
       with:
         server: ${{ env.OCTOPUS_URL }}
         service_account_id: ${{ env.SERVICE_ACCOUNT_ID }}
+    - name: Check the ephemeral environment still needs deprovisioning 🐙
+      id: check-environment
+      shell: bash
+      env:
+        PROJECT_NAME: "Coral Base - EE"
+      run: |
+        set -euo pipefail
+        BASE="${OCTOPUS_URL%/}/api"
+        AUTH="Authorization: Bearer ${OCTOPUS_ACCESS_TOKEN}"
+        enc() { jq -rn --arg v "$1" '$v|@uri'; }
+
+        SPACE_ID=$(curl -fsS -H "$AUTH" "$BASE/spaces?partialName=$(enc "$OCTOPUS_SPACE")&take=100" \
+          | jq -r --arg n "$OCTOPUS_SPACE" '.Items[] | select(.Name == $n) | .Id')
+        [ -n "$SPACE_ID" ] || { echo "::error::Space '$OCTOPUS_SPACE' not found"; exit 1; }
+
+        ENV_ID=$(curl -fsS -H "$AUTH" "$BASE/$SPACE_ID/environments/v2?partialName=$(enc "$EPHEMERAL_ENVIRONMENT_NAME")&take=100" \
+          | jq -r --arg n "$EPHEMERAL_ENVIRONMENT_NAME" '.Items[] | select((.Name|ascii_downcase) == ($n|ascii_downcase)) | .Id')
+        if [ -z "$ENV_ID" ]; then
+          echo "Ephemeral environment '$EPHEMERAL_ENVIRONMENT_NAME' doesn't exist (already deprovisioned?). Nothing to do."
+          echo "deprovision=false" >> "$GITHUB_OUTPUT"; exit 0
+        fi
+
+        PROJECT_ID=$(curl -fsS -H "$AUTH" "$BASE/$SPACE_ID/projects?partialName=$(enc "$PROJECT_NAME")&take=100" \
+          | jq -r --arg n "$PROJECT_NAME" '.Items[] | select(.Name == $n) | .Id')
+        [ -n "$PROJECT_ID" ] || { echo "::error::Project '$PROJECT_NAME' not found"; exit 1; }
+
+        STATUS=$(curl -fsS -H "$AUTH" "$BASE/$SPACE_ID/projects/$PROJECT_ID/environments/ephemeral/$ENV_ID/status" | jq -r '.Status')
+        echo "Ephemeral environment '$EPHEMERAL_ENVIRONMENT_NAME' ($ENV_ID) status for '$PROJECT_NAME': $STATUS"
+        if [[ "$STATUS" =~ ^(NotConnected|Deprovision) ]]; then
+          echo "It's not connected or is already deprovisioned/deprovisioning. Nothing to do."
+          echo "deprovision=false" >> "$GITHUB_OUTPUT"
+        else
+          echo "deprovision=true" >> "$GITHUB_OUTPUT"
+        fi
     - name: Deprovision Ephemeral Environment 🐙
+      if: steps.check-environment.outputs.deprovision == 'true'
       uses: OctopusDeploy/deprovision-ephemeral-environment@v1
       id: "deprovision-environment"
       with:
         name: ${{ env.EPHEMERAL_ENVIRONMENT_NAME }}
         project: "Coral Base - EE"
     - name: Show deprovisioning runbook runs
+      if: steps.check-environment.outputs.deprovision == 'true'
       run: echo '${{ steps.deprovision-environment.outputs.deprovisioning_runbook_runs }}'
       shell: bash
