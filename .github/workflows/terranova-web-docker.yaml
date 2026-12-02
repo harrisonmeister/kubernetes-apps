@@ -18,8 +18,8 @@ env:
     OCTOPUS_PROJECT: Terranova web
     SBOM_OUTPUT_FILE: dependency-results.sbom.json
     SBOM_PACKAGE_NAME: terranova-web-sbom
-    OCTOPUS_URL: ${{ vars.DEMO_OCTOPUS_URL }}
-    OCTOPUS_SPACE: ${{ vars.DEMO_OCTOPUS_SPACE }}
+    OCTOPUS_URL: ${{ vars.OCTOPUS_URL }}
+    OCTOPUS_SPACE: ${{ vars.OCTOPUS_SPACE }}
     
 jobs:      
   build:
@@ -163,7 +163,7 @@ jobs:
         uses: OctopusDeploy/login@v2
         with: 
           server: ${{ env.OCTOPUS_URL }}
-          service_account_id: 4d50c8ac-1515-4351-96a7-4a82d55d55ff
+          service_account_id: ${{ vars.OCTOPUS_SERVICE_ACCOUNT_ID }}
       
       - name: Push SBOM Package to Octopus Deploy 🐙
         uses: OctopusDeploy/push-package-action@v3
@@ -181,7 +181,7 @@ jobs:
         uses: OctopusDeploy/login@v2
         with:
           server: ${{ env.OCTOPUS_URL }}
-          service_account_id: 4d50c8ac-1515-4351-96a7-4a82d55d55ff
+          service_account_id: ${{ vars.OCTOPUS_SERVICE_ACCOUNT_ID }}
       - name: Push build information to Octopus Deploy 🐙
         uses: OctopusDeploy/push-build-information-action@v4
         with:
@@ -201,7 +201,7 @@ jobs:
         uses: OctopusDeploy/login@v2
         with:
           server: ${{ env.OCTOPUS_URL }}
-          service_account_id: 4d50c8ac-1515-4351-96a7-4a82d55d55ff
+          service_account_id: ${{ vars.OCTOPUS_SERVICE_ACCOUNT_ID }}
 
       - name: Create Octopus Release 🐙
         uses: OctopusDeploy/create-release-action@v4
@@ -224,7 +224,7 @@ jobs:
         uses: OctopusDeploy/login@v2
         with:
           server: ${{ env.OCTOPUS_URL }}
-          service_account_id: 4d50c8ac-1515-4351-96a7-4a82d55d55ff
+          service_account_id: ${{ vars.OCTOPUS_SERVICE_ACCOUNT_ID }}
 
       - name: Deploy to Development  🐙
         uses: OctopusDeploy/deploy-release-tenanted-action@v4
