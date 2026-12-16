@@ -5,7 +5,7 @@ resources:
 
 images:
 - name: nginx
-  newTag: "1.31.10"
+  newTag: "1.31.11"
 
 replicas:
 - name: aetherflow-app
