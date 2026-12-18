@@ -1,7 +1,7 @@
 image:
   pullPolicy: IfNotPresent
   repository: harrisonmeister/seascape-core
-  tag: "2026.12.17.249"
+  tag: "2026.12.18.250"
   
 ingress:
   enabled: false
